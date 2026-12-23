@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export COMPOSER_NO_INTERACTION=1
+
+# Laravel version:PHP version, matching the combinations CI runs.
+apps=(10:8.3 11:8.4 12:8.4 13:8.4)
+
+packages=()
+for php in 8.3 8.4; do
+    packages+=("php$php-cli" "php$php-curl" "php$php-mbstring" "php$php-sqlite3" "php$php-xml" "php$php-zip")
+done
+
+if ! dpkg -s "${packages[@]}" >/dev/null 2>&1; then
+    sudo apt-get update -q
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -yq "${packages[@]}"
+fi
+
+composer update --prefer-dist --no-progress
+
+setup_app() {
+    local laravel=$1 php=$2 dir=.polyscope/apps/laravel-$1
+    local composer=("php$php" "$(command -v composer)")
+
+    if [ ! -d "$dir" ]; then
+        rm -rf "$dir.tmp"
+        "${composer[@]}" create-project "laravel/laravel:^$laravel.0" "$dir.tmp" --no-install --no-scripts --no-progress
+        (
+            cd "$dir.tmp"
+            "${composer[@]}" config repositories.mailbox path ../../..
+            "${composer[@]}" config repositories.playground path ../../playground
+            # Laravel 10 and 11 are end of life, so Composer would refuse them over open advisories.
+            "${composer[@]}" config audit.block-insecure false
+            "${composer[@]}" require "beyondcode/laravel-mailbox:@dev" "beyondcode/laravel-mailbox-playground:@dev" --no-update
+
+            sed -E '/^(# )?(DB_|MAIL_MAILER=)/d; s/^APP_NAME=.*/APP_NAME="Laravel '"$laravel"'"/' .env.example > .env
+            cat >> .env <<'ENV'
+
+DB_CONNECTION=sqlite
+
+MAIL_MAILER=log
+MAILBOX_DRIVER=log
+MAILBOX_HTTP_PASSWORD=secret
+MAILBOX_MAILGUN_KEY=secret
+ENV
+        )
+        mv "$dir.tmp" "$dir"
+    fi
+
+    cd "$dir"
+
+    if [ -f vendor/autoload.php ]; then
+        "${composer[@]}" update beyondcode/laravel-mailbox beyondcode/laravel-mailbox-playground --with-dependencies --no-progress
+    else
+        "${composer[@]}" update --prefer-dist --no-progress
+    fi
+
+    if grep -q '^APP_KEY=$' .env; then
+        "php$php" artisan key:generate
+    fi
+
+    if ! compgen -G 'database/migrations/*_create_mailbox_inbound_emails_table.php' >/dev/null; then
+        "php$php" artisan vendor:publish --provider='BeyondCode\Mailbox\MailboxServiceProvider' --tag=migrations
+    fi
+
+    touch database/database.sqlite
+    "php$php" artisan migrate --force
+}
+
+pids=()
+for app in "${apps[@]}"; do
+    setup_app "${app%:*}" "${app#*:}" > >(sed -u "s/^/[laravel-${app%:*}] /") 2>&1 &
+    pids+=($!)
+done
+
+status=0
+for pid in "${pids[@]}"; do
+    wait "$pid" || status=1
+done
+exit $status

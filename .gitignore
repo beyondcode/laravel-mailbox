@@ -5,3 +5,4 @@ coverage
 .phpunit.result.cache
 .idea
 .phpunit.cache
+/.polyscope/apps

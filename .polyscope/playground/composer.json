@@ -1,0 +1,20 @@
+{
+    "name": "beyondcode/laravel-mailbox-playground",
+    "description": "Scaffold for trying Laravel Mailbox in the sandbox apps.",
+    "license": "MIT",
+    "require": {
+        "beyondcode/laravel-mailbox": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "BeyondCode\\Mailbox\\Playground\\": "src"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "BeyondCode\\Mailbox\\Playground\\PlaygroundServiceProvider"
+            ]
+        }
+    }
+}

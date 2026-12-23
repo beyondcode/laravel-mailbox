@@ -1,0 +1,37 @@
+services:
+  laravel-13:
+    command: exec php8.4 artisan serve --no-reload --host=0.0.0.0 --port="$PORT"
+    cwd: .polyscope/apps/laravel-13
+    health: /mailbox
+    title: Laravel 13
+    description: Mailbox playground on PHP 8.4
+    preview: /mailbox
+    env:
+      APP_URL: ${services.laravel-13.url}
+  laravel-12:
+    command: exec php8.4 artisan serve --no-reload --host=0.0.0.0 --port="$PORT"
+    cwd: .polyscope/apps/laravel-12
+    health: /mailbox
+    title: Laravel 12
+    description: Mailbox playground on PHP 8.4
+    preview: /mailbox
+    env:
+      APP_URL: ${services.laravel-12.url}
+  laravel-11:
+    command: exec php8.4 artisan serve --no-reload --host=0.0.0.0 --port="$PORT"
+    cwd: .polyscope/apps/laravel-11
+    health: /mailbox
+    title: Laravel 11
+    description: Mailbox playground on PHP 8.4
+    preview: /mailbox
+    env:
+      APP_URL: ${services.laravel-11.url}
+  laravel-10:
+    command: exec php8.3 artisan serve --no-reload --host=0.0.0.0 --port="$PORT"
+    cwd: .polyscope/apps/laravel-10
+    health: /mailbox
+    title: Laravel 10
+    description: Mailbox playground on PHP 8.3
+    preview: /mailbox
+    env:
+      APP_URL: ${services.laravel-10.url}
