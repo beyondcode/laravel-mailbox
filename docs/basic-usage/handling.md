@@ -97,10 +97,9 @@ Running this command will result in the deletion of all inbound emails that are 
 You can leverage Laravel's scheduler to run the clean up command now and then.
 
 ```php
-//app/Console/Kernel.php
+//routes/console.php
 
-protected function schedule(Schedule $schedule)
-{
-   $schedule->command('mailbox:clean')->daily();
-}
+use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('mailbox:clean')->daily();
 ```
